@@ -106,11 +106,27 @@ export function Layout() {
             <Icon className="h-6 w-6" />
           </NavLink>
         ))}
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-1">
           {status === 'authed' && user ? (
-            <Link to={`/u/${user.username}`} className="rounded-lg p-2 text-muted" title={user.username}>
-              <UserIcon className="h-6 w-6" />
-            </Link>
+            <>
+              <NavLink
+                to={`/u/${user.username}`}
+                title={user.username}
+                aria-label="Your profile"
+                className={({ isActive }) => `rounded-lg p-2 ${isActive ? 'bg-raised text-ink' : 'text-muted'}`}
+              >
+                <UserIcon className="h-6 w-6" />
+              </NavLink>
+              <button
+                type="button"
+                onClick={onLogout}
+                title="Log out"
+                aria-label="Log out"
+                className="rounded-lg p-2 text-muted hover:bg-raised/60 hover:text-ink"
+              >
+                <LogoutIcon className="h-6 w-6" />
+              </button>
+            </>
           ) : status === 'guest' ? (
             <Link to="/login" className="btn-go px-3 py-1.5 text-sm">
               Log in
