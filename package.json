@@ -11,7 +11,12 @@
     "onlyBuiltDependencies": [
       "argon2",
       "esbuild"
-    ]
+    ],
+    "overrides": {
+      "cross-spawn@<7.1.1": "^7.1.1",
+      "engine.io@<6.6.13": "^6.6.13",
+      "ws@>=8.0.0 <8.23.0": "^8.23.0"
+    }
   },
   "scripts": {
     "dev": "pnpm --parallel --filter @chess/server --filter @chess/web dev",
