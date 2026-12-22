@@ -213,7 +213,7 @@ TEST_REDIS_URL=redis://localhost:6379/1 \
 pnpm test
 ```
 
-52 tests. Highlights:
+79 tests (49 server, 30 web). Highlights:
 
 - **Glicko-2** reproduces the worked example from Glickman's paper.
 - **Full game:** two socket clients get matched, play to checkmate, ratings update, the PGN is reviewable.
@@ -221,6 +221,8 @@ pnpm test
 - **Clocks** (with a fake clock): flag fall on a late move, timer-driven timeout, first-move abort.
 - **Restart:** server stopped mid-game, a new one starts, players reconnect and keep playing.
 - **Security:** refresh-token replay kills the session, cross-site requests rejected, login rate limit, sockets without a token refused, extra payload fields rejected.
+- **Google sign-in:** state-cookie (login CSRF) checks, Cancel and error handling, picking a username for a new Google user.
+- **Game review:** move classification, the accuracy formula and the calibration fit (leave-one-player-out cross-validation).
 
 CI (`.github/workflows/ci.yml`) runs typecheck, all tests against real Postgres and Redis, the production build and a dependency audit on every push.
 
