@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { Color } from '@chess/shared';
 import { Board } from '../components/Board';
@@ -7,6 +7,8 @@ import { MoveList } from '../components/MoveList';
 import { PlayerBar } from '../components/PlayerBar';
 import { useAuth } from '../lib/auth';
 import { describeResult, signed } from '../lib/format';
+import { useSettings } from '../lib/settings';
+import { playSound } from '../lib/sound';
 import { useLiveGame } from '../lib/useLiveGame';
 
 function useNow(active: boolean) {
@@ -24,6 +26,36 @@ export function Game() {
   const { user } = useAuth();
   const { state, syncedAt, error, connected, move, act, respondDraw } = useLiveGame(id);
   const now = useNow(state?.status === 'active');
+  const lowTimeWarning = useSettings((st) => st.lowTimeWarning);
+  const [confirmResign, setConfirmResign] = useState(false);
+
+  // Sounds for the start and end of the game, and a one-time warning when your clock runs low.
+  const seenStatus = useRef<{ id: string; status: string } | null>(null);
+  const warnedLow = useRef<string | null>(null);
+  useEffect(() => {
+    if (!state) return;
+    const prev = seenStatus.current;
+    seenStatus.current = { id: state.id, status: state.status };
+    if (!prev || prev.id !== state.id) {
+      if (state.status === 'active' && state.ply === 0) playSound('start');
+      return;
+    }
+    if (prev.status === 'active' && state.status !== 'active') {
+      playSound('end');
+      setConfirmResign(false);
+    }
+  }, [state]);
+  const myColorEarly: Color | null = state ? (state.white.id === user?.id ? 'w' : state.black.id === user?.id ? 'b' : null) : null;
+  useEffect(() => {
+    if (!state || !myColorEarly || !lowTimeWarning || warnedLow.current === state.id) return;
+    if (state.status !== 'active' || !state.clockRunning || state.turn !== myColorEarly) return;
+    const left = state.clocks[myColorEarly] - (performance.now() - syncedAt);
+    // Once per game: the first time your own running clock is under 10 seconds.
+    if (left < 10_000) {
+      warnedLow.current = state.id;
+      playSound('lowTime');
+    }
+  }, [now, state, myColorEarly, lowTimeWarning, syncedAt]);
 
   if (!state) {
     return <p className="text-muted">{error ?? 'Loading game…'}</p>;
@@ -97,8 +129,21 @@ export function Game() {
         ) : null}
 
         {!active ? (
-          <div className="rounded-xl bg-raised p-4 text-center">
-            <p className="text-xl font-extrabold">
+          <div className="pop-in rounded-xl bg-raised p-4 text-center">
+            {myColor && state.endReason !== 'aborted' ? (
+              <p
+                className={`text-2xl font-black ${
+                  state.result === '1/2-1/2'
+                    ? 'text-muted'
+                    : (state.result === '1-0') === (myColor === 'w')
+                      ? 'text-go-hi'
+                      : 'text-blunder'
+                }`}
+              >
+                {state.result === '1/2-1/2' ? 'Draw' : (state.result === '1-0') === (myColor === 'w') ? 'You won!' : 'You lost'}
+              </p>
+            ) : null}
+            <p className={myColor && state.endReason !== 'aborted' ? 'mt-0.5 font-semibold text-ink' : 'text-xl font-extrabold'}>
               {describeResult(state.result, state.endReason, state.white.username, state.black.username)}
             </p>
             {state.result !== '*' ? <p className="tabular mt-0.5 text-muted">{state.result}</p> : null}
@@ -150,6 +195,25 @@ export function Game() {
             <button type="button" className="btn-quiet" onClick={() => act('game:abort')}>
               Cancel game
             </button>
+          ) : confirmResign ? (
+            <div className="pop-in rounded-xl bg-raised p-3">
+              <p className="mb-2 font-semibold">Resign this game?</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  className="btn bg-blunder text-white hover:brightness-110"
+                  onClick={() => {
+                    setConfirmResign(false);
+                    void act('game:resign');
+                  }}
+                >
+                  Yes, resign
+                </button>
+                <button type="button" className="btn-quiet" onClick={() => setConfirmResign(false)}>
+                  Keep playing
+                </button>
+              </div>
+            </div>
           ) : (
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -160,13 +224,7 @@ export function Game() {
               >
                 {state.drawOffer === myColor ? 'Draw offered' : 'Offer draw'}
               </button>
-              <button
-                type="button"
-                className="btn-quiet"
-                onClick={() => {
-                  if (window.confirm('Resign this game?')) void act('game:resign');
-                }}
-              >
+              <button type="button" className="btn-quiet" onClick={() => setConfirmResign(true)}>
                 Resign
               </button>
             </div>

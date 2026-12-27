@@ -104,3 +104,53 @@ body {
 @utility input {
   @apply w-full rounded-lg border border-line bg-felt px-3 py-2 text-sm text-ink outline-none placeholder:text-faint focus:border-go;
 }
+
+/* Under 10 seconds the running clock pulses, so you notice without looking at the numbers. */
+@keyframes clock-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(210, 63, 58, 0.7);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(210, 63, 58, 0);
+  }
+}
+.clock-critical {
+  animation: clock-pulse 1s ease-in-out infinite;
+}
+
+/* The game-over card arrives with a small pop instead of just appearing. */
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.pop-in {
+  animation: pop-in 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+/* Three dots while searching for an opponent. */
+@keyframes searching-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+.searching-dots span {
+  animation: searching-dot 1.2s infinite;
+}
+.searching-dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.searching-dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}

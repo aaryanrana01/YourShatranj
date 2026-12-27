@@ -15,6 +15,7 @@ const Bot = lazy(() => import('./pages/Bot').then((m) => ({ default: m.Bot })));
 const Game = lazy(() => import('./pages/Game').then((m) => ({ default: m.Game })));
 const Import = lazy(() => import('./pages/Import').then((m) => ({ default: m.Import })));
 const Profile = lazy(() => import('./pages/Profile').then((m) => ({ default: m.Profile })));
+const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })));
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { status } = useAuth();
@@ -44,6 +45,7 @@ function App() {
           <Route path="import" element={<Import />} />
           <Route path="bot" element={<Bot />} />
           <Route path="u/:username" element={<Profile />} />
+          <Route path="settings" element={<Settings />} />
           <Route
             path="*"
             element={

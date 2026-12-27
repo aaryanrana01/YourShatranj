@@ -13,10 +13,9 @@ import { AnalysisIcon, BotIcon, ImportIcon } from '../components/Icons';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { describeResult, signed } from '../lib/format';
+import { useBoardTheme } from '../lib/settings';
 import { getSocket } from '../lib/socket';
 
-const LIGHT = '#edeed1';
-const DARK = '#779952';
 const START = new Chess().fen();
 /** A middlegame from a famous game, used as the home page picture. */
 const HERO_FEN = 'r1bq1rk1/pp2ppbp/2np1np1/8/3NP3/2N1BP2/PPPQ2PP/R3KB1R w KQ - 3 9';
@@ -24,14 +23,15 @@ const IMPORT_FEN = 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQk
 const BOT_FEN = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2';
 
 function MiniBoard({ fen, id }: { fen: string; id: string }) {
+  const theme = useBoardTheme();
   return (
     <Chessboard
       id={id}
       position={fen}
       arePiecesDraggable={false}
       animationDuration={0}
-      customLightSquareStyle={{ backgroundColor: LIGHT }}
-      customDarkSquareStyle={{ backgroundColor: DARK }}
+      customLightSquareStyle={{ backgroundColor: theme.light }}
+      customDarkSquareStyle={{ backgroundColor: theme.dark }}
       customBoardStyle={{ borderRadius: '4px 4px 0 0' }}
     />
   );
@@ -176,7 +176,16 @@ function PlayCard({ activeGame }: { activeGame: string | null }) {
 
           {queued ? (
             <button type="button" className="btn-quiet py-3.5 text-lg" onClick={cancel}>
-              Searching {Math.floor((Date.now() - queued.since) / 1000)} s · Cancel
+              <span>
+                Searching
+                <span className="searching-dots" aria-hidden>
+                  <span>.</span>
+                  <span>.</span>
+                  <span>.</span>
+                </span>
+              </span>
+              <span className="tabular text-muted">{Math.floor((Date.now() - queued.since) / 1000)} s</span>
+              <span className="text-sm font-semibold text-muted">Cancel</span>
             </button>
           ) : (
             <button type="button" className="btn-go py-3.5 text-xl" onClick={start}>

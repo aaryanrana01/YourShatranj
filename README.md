@@ -18,6 +18,9 @@ server nothing.
 - chess.com import (public games, cached)
 - Play the bot, eight strength levels
 - Game history and profiles
+- Settings saved per device: six board themes, coordinates, legal-move dots,
+  animation speed, auto-queen, and game sounds (made in code with the Web Audio
+  API, no audio files) with a low-time warning
 
 ---
 
@@ -213,7 +216,7 @@ TEST_REDIS_URL=redis://localhost:6379/1 \
 pnpm test
 ```
 
-79 tests (49 server, 30 web). Highlights:
+87 tests (49 server, 38 web). Highlights:
 
 - **Glicko-2** reproduces the worked example from Glickman's paper.
 - **Full game:** two socket clients get matched, play to checkmate, ratings update, the PGN is reviewable.
@@ -341,7 +344,7 @@ No site is unhackable. These layers mean one mistake doesn't expose everything.
 - **Accuracy and move labels** use the published Lichess formulas;
   chess.com's own formulas (and its "Brilliant" label) aren't public.
 - **Bot games** are local and unrated by design.
-- Ideas: rematch button, sounds, a live-games list for spectators, puzzles,
+- Ideas: rematch button, a live-games list for spectators, puzzles,
   opening names, game chat (with moderation), Sentry error tracking.
 
 ## Licences

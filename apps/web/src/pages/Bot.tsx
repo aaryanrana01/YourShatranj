@@ -6,6 +6,7 @@ import { MoveList } from '../components/MoveList';
 import { PlayerBar } from '../components/PlayerBar';
 import { useAuth } from '../lib/auth';
 import { Engine } from '../engine/stockfish';
+import { playSound } from '../lib/sound';
 
 /** Strength levels: Stockfish "Skill Level" (0–20) plus a search-depth cap for the weakest ones. */
 const LEVELS = [
@@ -41,6 +42,15 @@ export function Bot() {
 
   const over = game.isGameOver();
   const history = game.history({ verbose: true });
+
+  // The end-of-game sound, once per finished game.
+  const endedRef = useRef(false);
+  useEffect(() => {
+    if (started && over && !endedRef.current) {
+      endedRef.current = true;
+      playSound('end');
+    }
+  }, [started, over]);
   const last = history[history.length - 1];
 
   // The bot moves whenever it's its turn.
@@ -89,6 +99,8 @@ export function Bot() {
     setGame(fresh);
     setFen(fresh.fen());
     setStarted(true);
+    endedRef.current = false;
+    playSound('start');
     void engineRef.current?.newGame();
   }
 
