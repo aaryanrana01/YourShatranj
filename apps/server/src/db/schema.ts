@@ -13,6 +13,7 @@ import {
   real,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
@@ -108,4 +109,44 @@ export const refreshTokens = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('refresh_family_idx').on(t.familyId)],
+);
+
+/**
+ * Practice puzzles made from the user's own mistakes. A puzzle is the position
+ * before a mistake, with the engine's best move as the answer. Puzzles come
+ * back on a spaced-repetition schedule: solved ones wait longer each time,
+ * failed ones return soon.
+ */
+export const puzzles = pgTable(
+  'puzzles',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    fen: varchar('fen', { length: 100 }).notNull(),
+    /** The engine's best move (UCI), the answer. */
+    solution: varchar('solution', { length: 5 }).notNull(),
+    /** What the user actually played in the game. */
+    played: varchar('played', { length: 5 }).notNull(),
+    /** The best move's evaluation for the side to move, in centipawns, used to judge other good answers. */
+    solutionCp: integer('solution_cp').notNull(),
+    classification: varchar('classification', { length: 10 }).notNull(),
+    /** "vs bravo · 28 Dec 2026", shown on the puzzle. */
+    sourceLabel: varchar('source_label', { length: 80 }).notNull(),
+    /** This site's game id when the puzzle came from a game played here. */
+    sourceGameId: varchar('source_game_id', { length: 12 }),
+    /** Solved in a row; resets on a failure. Decides the next interval. */
+    streak: integer('streak').notNull().default(0),
+    attempts: integer('attempts').notNull().default(0),
+    solvedCount: integer('solved_count').notNull().default(0),
+    dueAt: timestamp('due_at', { withTimezone: true }).notNull().defaultNow(),
+    lastAttemptAt: timestamp('last_attempt_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    // Reviewing the same game twice must not create the same puzzle twice.
+    uniqueIndex('puzzles_user_fen_unique').on(t.userId, t.fen),
+    index('puzzles_due_idx').on(t.userId, t.dueAt),
+  ],
 );

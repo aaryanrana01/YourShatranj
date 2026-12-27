@@ -17,6 +17,8 @@ import type { Logger } from './logger.js';
 import type { RateLimiter } from './security/rateLimit.js';
 import type { UserRepo } from './users.js';
 import type { ChallengeService } from './challenges.js';
+import type { PuzzleRepo } from './puzzles.js';
+import { puzzleRouter } from './http/puzzles.js';
 
 export function createApp(deps: {
   config: Config;
@@ -27,6 +29,7 @@ export function createApp(deps: {
   tokens: TokenService;
   games: GameService;
   challenges: ChallengeService;
+  puzzles: PuzzleRepo;
   chessCom: ChessComClient;
   limiter: RateLimiter;
   /** Present only when GOOGLE_CLIENT_ID/SECRET are set (or a test passes a fake). */
@@ -99,6 +102,7 @@ export function createApp(deps: {
       googleEnabled: Boolean(deps.google),
     }),
   );
+  app.use('/api/puzzles', puzzleRouter({ puzzles: deps.puzzles, tokens: deps.tokens, limiter: deps.limiter }));
   app.use('/api', apiRouter(deps));
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'NOT_FOUND', message: 'No such endpoint' });

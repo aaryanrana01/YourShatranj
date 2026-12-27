@@ -19,6 +19,10 @@ server nothing.
   evaluation graph, "best was …" for each mistake
 - chess.com import (public games, cached)
 - Play the bot, eight strength levels
+- Puzzles from your own mistakes: after a review, save your mistakes and
+  blunders as puzzles. Any move that keeps nearly the same winning chances as
+  the engine's counts (Stockfish checks it in the browser), and puzzles come
+  back on a spaced-repetition schedule (1, 3, 7, 16, 35 days; 10 minutes after a miss)
 - Game history and profiles
 - Settings saved per device: six board themes, coordinates, legal-move dots,
   animation speed, auto-queen, and game sounds (made in code with the Web Audio
@@ -218,7 +222,7 @@ TEST_REDIS_URL=redis://localhost:6379/1 \
 pnpm test
 ```
 
-97 tests (57 server, 40 web). Highlights:
+110 tests (64 server, 46 web). Highlights:
 
 - **Glicko-2** reproduces the worked example from Glickman's paper.
 - **Full game:** two socket clients get matched, play to checkmate, ratings update, the PGN is reviewable.
@@ -226,6 +230,7 @@ pnpm test
 - **Clocks** (with a fake clock): flag fall on a late move, timer-driven timeout, first-move abort.
 - **Restart:** server stopped mid-game, a new one starts, players reconnect and keep playing.
 - **Security:** refresh-token replay kills the session, cross-site requests rejected, login rate limit, sockets without a token refused, extra payload fields rejected.
+- **Puzzles:** the spaced-repetition intervals; every saved move is re-checked on the server; the same position is never saved twice; one player can never see or change another's puzzles; alternative answers are judged by winning chances.
 - **Friends and rematches:** a link works exactly once even when two people open it at the same moment; both players pressing Rematch together start exactly one game; accepting takes you out of the queue.
 - **Google sign-in:** state-cookie (login CSRF) checks, Cancel and error handling, picking a username for a new Google user.
 - **Game review:** move classification, the accuracy formula and the calibration fit (leave-one-player-out cross-validation).
@@ -347,7 +352,7 @@ No site is unhackable. These layers mean one mistake doesn't expose everything.
 - **Accuracy and move labels** use the published Lichess formulas;
   chess.com's own formulas (and its "Brilliant" label) aren't public.
 - **Bot games** are local and unrated by design.
-- Ideas: a live-games list for spectators, puzzles,
+- Ideas: a live-games list for spectators,
   opening names, game chat (with moderation), Sentry error tracking.
 
 ## Licences

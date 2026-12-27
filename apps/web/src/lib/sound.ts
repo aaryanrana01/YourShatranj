@@ -9,7 +9,7 @@ import { useSettings } from './settings';
  * first such gesture.
  */
 
-export type SoundKind = 'move' | 'capture' | 'castle' | 'check' | 'promote' | 'start' | 'end' | 'lowTime';
+export type SoundKind = 'move' | 'capture' | 'castle' | 'check' | 'promote' | 'start' | 'end' | 'lowTime' | 'success' | 'fail';
 
 /**
  * Which sound a move deserves, judged from the position before it.
@@ -134,6 +134,15 @@ export function playSound(kind: SoundKind) {
     case 'lowTime':
       tone(ac, t, 1000, 0.12, 0.08, 'square');
       tone(ac, t + 0.16, 1000, 0.12, 0.08, 'square');
+      break;
+    case 'success':
+      tone(ac, t, 659, 0.14, 0.14);
+      tone(ac, t + 0.08, 988, 0.14, 0.14);
+      tone(ac, t + 0.16, 1319, 0.12, 0.3);
+      break;
+    case 'fail':
+      tone(ac, t, 220, 0.14, 0.18, 'triangle');
+      tone(ac, t + 0.12, 185, 0.14, 0.28, 'triangle');
       break;
   }
 }

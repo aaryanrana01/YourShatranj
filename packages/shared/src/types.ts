@@ -78,6 +78,33 @@ export interface ChallengeInfo {
   expiresAt: number;
 }
 
+/** A practice puzzle from one of your own games. */
+export interface PuzzleInfo {
+  id: string;
+  fen: string;
+  solution: string;
+  played: string;
+  solutionCp: number;
+  classification: 'mistake' | 'blunder';
+  sourceLabel: string;
+  sourceGameId: string | null;
+  /** Times solved in a row. */
+  streak: number;
+  attempts: number;
+  solvedCount: number;
+  dueAt: string;
+}
+
+export interface PuzzleSummary {
+  total: number;
+  /** Puzzles whose next review time has come. */
+  due: number;
+  /** Solved three or more times in a row. */
+  mastered: number;
+  /** When the next puzzle becomes due, if none is due now. */
+  nextDueAt: string | null;
+}
+
 export interface GameMovedEvent {
   gameId: string;
   move: MoveRecord;

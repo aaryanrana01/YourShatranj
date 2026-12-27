@@ -55,6 +55,8 @@ const TEST_SOUNDS: { kind: SoundKind; label: string }[] = [
   { kind: 'start', label: 'Game start' },
   { kind: 'end', label: 'Game end' },
   { kind: 'lowTime', label: 'Low time' },
+  { kind: 'success', label: 'Puzzle solved' },
+  { kind: 'fail', label: 'Puzzle missed' },
 ];
 
 export function Settings() {

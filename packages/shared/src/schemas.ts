@@ -51,6 +51,23 @@ export const challengeCreateSchema = z
   .strict();
 export const challengeRefSchema = z.object({ challengeId: challengeIdSchema }).strict();
 
+/** One puzzle made from a reviewed game: the position before a mistake and the engine's better move. */
+export const puzzleInputSchema = z
+  .object({
+    fen: z.string().min(20).max(100),
+    solution: uciSchema,
+    played: uciSchema,
+    /** The best move's evaluation for the side to move, in centipawns (mates are capped large numbers). */
+    solutionCp: z.number().int().min(-100_000).max(100_000),
+    classification: z.enum(['mistake', 'blunder']),
+    sourceLabel: z.string().trim().min(1).max(80),
+    sourceGameId: gameIdSchema.nullable(),
+  })
+  .strict();
+export const puzzleSaveSchema = z.object({ puzzles: z.array(puzzleInputSchema).min(1).max(20) }).strict();
+export const puzzleResultSchema = z.object({ solved: z.boolean() }).strict();
+export const puzzleIdSchema = z.string().uuid('Invalid puzzle id');
+
 /** chess.com usernames: letters, digits, _ and -, up to 25 characters. */
 export const chessComUsernameSchema = z.string().regex(/^[A-Za-z0-9_-]{2,25}$/, 'Invalid chess.com username');
 export const archiveMonthSchema = z.object({
@@ -66,3 +83,4 @@ export type GameRefInput = z.infer<typeof gameRefSchema>;
 export type DrawRespondInput = z.infer<typeof drawRespondSchema>;
 export type ChallengeCreateInput = z.infer<typeof challengeCreateSchema>;
 export type ChallengeRefInput = z.infer<typeof challengeRefSchema>;
+export type PuzzleInput = z.infer<typeof puzzleInputSchema>;

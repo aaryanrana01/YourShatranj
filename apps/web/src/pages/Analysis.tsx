@@ -11,6 +11,7 @@ import { MoveList } from '../components/MoveList';
 import { PlayerBar } from '../components/PlayerBar';
 import { TimeChart, timeSpent } from '../components/TimeChart';
 import { PARAMS_INFO, type ReviewSummary, reviewGame } from '../engine/review';
+import { PuzzleSaver } from '../components/PuzzleSaver';
 import { terminalEvalCp } from '../engine/terminal';
 import { Engine } from '../engine/stockfish';
 import { type Score, formatScore, scoreToCp } from '../engine/uci';
@@ -281,6 +282,10 @@ export function Analysis() {
   // "?" is the standard placeholder for an unknown player in PGN files.
   const known = (name: string | undefined) => (name && name.trim() !== '' && name.trim() !== '?' ? name : null);
   const names = { w: known(headers.White) ?? 'White', b: known(headers.Black) ?? 'Black' };
+  const gameIdParam = (() => {
+    const g = params.get('game');
+    return g && /^[A-Za-z0-9_-]{12}$/.test(g) ? g : null;
+  })();
   const elos = { w: headers.WhiteElo, b: headers.BlackElo };
   const top: 'w' | 'b' = orientation === 'white' ? 'b' : 'w';
   const bottom: 'w' | 'b' = top === 'w' ? 'b' : 'w';
@@ -379,6 +384,16 @@ export function Analysis() {
             </ul>
           )}
         </section>
+
+        {review ? (
+          <PuzzleSaver
+            review={review}
+            fensBefore={[startFen, ...line.map((m) => m.fen)]}
+            names={names}
+            pgnDate={headers.Date}
+            gameId={gameIdParam}
+          />
+        ) : null}
 
         {spent.some((s) => s !== null) ? (
           <section className="panel p-4">

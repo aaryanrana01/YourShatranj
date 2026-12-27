@@ -16,6 +16,7 @@ const Game = lazy(() => import('./pages/Game').then((m) => ({ default: m.Game })
 const Import = lazy(() => import('./pages/Import').then((m) => ({ default: m.Import })));
 const Profile = lazy(() => import('./pages/Profile').then((m) => ({ default: m.Profile })));
 const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })));
+const Puzzles = lazy(() => import('./pages/Puzzles').then((m) => ({ default: m.Puzzles })));
 const FriendSetup = lazy(() => import('./pages/Friend').then((m) => ({ default: m.FriendSetup })));
 const ChallengePage = lazy(() => import('./pages/Friend').then((m) => ({ default: m.ChallengePage })));
 
@@ -49,6 +50,7 @@ function App() {
           <Route path="u/:username" element={<Profile />} />
           <Route path="settings" element={<Settings />} />
           <Route path="friend" element={<FriendSetup />} />
+          <Route path="puzzles" element={<Puzzles />} />
           <Route path="challenge/:id" element={<ChallengePage />} />
           <Route
             path="*"

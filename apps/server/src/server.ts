@@ -13,6 +13,7 @@ import { GameService } from './game/service.js';
 import { GameStore } from './game/store.js';
 import type { Logger } from './logger.js';
 import { Matchmaker } from './matchmaking.js';
+import { PuzzleRepo } from './puzzles.js';
 import { RateLimiter } from './security/rateLimit.js';
 import { createIo, registerSocketHandlers, socketEvents } from './socket.js';
 import { UserRepo } from './users.js';
@@ -20,6 +21,10 @@ import { UserRepo } from './users.js';
 /** Wires every part together. Tests build the same server in-process (and may pass a fake Google). */
 export async function buildServer(config: Config, log: Logger, overrides: { google?: GoogleProvider } = {}) {
   const { db, pool } = createDb(config.DATABASE_URL);
+  // Hosted Postgres (Neon) closes idle connections. Without this listener, that
+  // error on an idle pooled connection would crash the whole server; with it,
+  // the pool just drops that connection and opens a new one when needed.
+  pool.on('error', (err) => log.warn({ err }, 'idle postgres connection closed'));
   await runMigrations(pool);
 
   const redis = new Redis(config.REDIS_URL, {
@@ -30,6 +35,7 @@ export async function buildServer(config: Config, log: Logger, overrides: { goog
   redis.on('error', (err) => log.error({ err }, 'redis error'));
 
   const users = new UserRepo(db);
+  const puzzles = new PuzzleRepo(db);
   const tokens = new TokenService(db, config.JWT_ACCESS_SECRET, config.REFRESH_TOKEN_SECRET);
   const limiter = new RateLimiter(redis);
   const chessCom = new ChessComClient(redis, `YourShatranj/1.0 (contact: ${config.CHESSCOM_CONTACT})`);
@@ -51,7 +57,7 @@ export async function buildServer(config: Config, log: Logger, overrides: { goog
     (config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET
       ? new GoogleOAuth(config.GOOGLE_CLIENT_ID, config.GOOGLE_CLIENT_SECRET)
       : undefined);
-  const app = createApp({ config, log, redis, pool, users, tokens, games, challenges, chessCom, limiter, google });
+  const app = createApp({ config, log, redis, pool, users, tokens, games, challenges, puzzles, chessCom, limiter, google });
   httpServer.on('request', app);
   const { sweepPresence } = registerSocketHandlers(io, { config, tokens, users, games, matchmaker, challenges, log });
 

@@ -2,11 +2,12 @@ import type { ComponentType } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { closeSocket } from '../lib/socket';
-import { AnalysisIcon, BotIcon, ImportIcon, LogoutIcon, PlayIcon, SettingsIcon, UserIcon } from './Icons';
+import { AnalysisIcon, BotIcon, ImportIcon, LogoutIcon, PlayIcon, PuzzleIcon, SettingsIcon, UserIcon } from './Icons';
 import { KingLogo } from './Logo';
 
 const NAV: { to: string; label: string; Icon: ComponentType<{ className?: string }> }[] = [
   { to: '/', label: 'Play', Icon: PlayIcon },
+  { to: '/puzzles', label: 'Puzzles', Icon: PuzzleIcon },
   { to: '/analysis', label: 'Analysis', Icon: AnalysisIcon },
   { to: '/import', label: 'Import', Icon: ImportIcon },
   { to: '/bot', label: 'Bots', Icon: BotIcon },
@@ -96,7 +97,8 @@ export function Layout() {
             <KingLogo className="h-6 w-6" />
           </span>
         </Link>
-        {NAV.map(({ to, label, Icon }) => (
+        {/* Import is left out here to keep the bar narrow; it's on the home page. */}
+        {NAV.filter((n) => n.to !== '/import').map(({ to, label, Icon }) => (
           <NavLink
             key={to}
             to={to}

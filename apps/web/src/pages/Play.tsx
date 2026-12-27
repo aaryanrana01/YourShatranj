@@ -4,12 +4,13 @@ import { Chessboard } from 'react-chessboard';
 import { Chess } from 'chess.js';
 import {
   type GameSummary,
+  type PuzzleSummary,
   TIME_CONTROLS,
   type TimeControlKey,
   type UserPublic,
   parseTimeControl,
 } from '@chess/shared';
-import { AnalysisIcon, BotIcon, FriendIcon, ImportIcon } from '../components/Icons';
+import { AnalysisIcon, BotIcon, FriendIcon, ImportIcon, PuzzleIcon } from '../components/Icons';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { TIME_GROUPS as GROUPS, describeResult, signed, tcName } from '../lib/format';
@@ -70,6 +71,11 @@ function PlayCard({ activeGame }: { activeGame: string | null }) {
   const [queued, setQueued] = useState<{ tc: TimeControlKey; since: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [, tick] = useState(0);
+  const [puzzles, setPuzzles] = useState<PuzzleSummary | null>(null);
+
+  useEffect(() => {
+    void api<PuzzleSummary>('/api/puzzles/summary').then(setPuzzles).catch(() => {});
+  }, []);
 
   useEffect(() => {
     const socket = getSocket();
@@ -196,6 +202,12 @@ function PlayCard({ activeGame }: { activeGame: string | null }) {
       ) : null}
 
       <div className="mt-1 flex flex-col gap-2 border-t border-line pt-3">
+        <Link to="/puzzles" className="btn-quiet justify-start">
+          <PuzzleIcon className="h-5 w-5 text-muted" /> Your puzzles
+          {puzzles && puzzles.due > 0 ? (
+            <span className="tabular ml-auto rounded-full bg-go px-2 py-0.5 text-xs font-extrabold text-white">{puzzles.due} due</span>
+          ) : null}
+        </Link>
         <Link to="/bot" className="btn-quiet justify-start">
           <BotIcon className="h-5 w-5 text-muted" /> Play the bot
         </Link>
