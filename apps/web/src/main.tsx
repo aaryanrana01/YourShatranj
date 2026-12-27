@@ -16,6 +16,8 @@ const Game = lazy(() => import('./pages/Game').then((m) => ({ default: m.Game })
 const Import = lazy(() => import('./pages/Import').then((m) => ({ default: m.Import })));
 const Profile = lazy(() => import('./pages/Profile').then((m) => ({ default: m.Profile })));
 const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })));
+const FriendSetup = lazy(() => import('./pages/Friend').then((m) => ({ default: m.FriendSetup })));
+const ChallengePage = lazy(() => import('./pages/Friend').then((m) => ({ default: m.ChallengePage })));
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { status } = useAuth();
@@ -46,6 +48,8 @@ function App() {
           <Route path="bot" element={<Bot />} />
           <Route path="u/:username" element={<Profile />} />
           <Route path="settings" element={<Settings />} />
+          <Route path="friend" element={<FriendSetup />} />
+          <Route path="challenge/:id" element={<ChallengePage />} />
           <Route
             path="*"
             element={

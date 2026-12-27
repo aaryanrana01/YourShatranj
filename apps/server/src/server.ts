@@ -3,6 +3,7 @@ import { Redis } from 'ioredis';
 import { createApp } from './app.js';
 import { GoogleOAuth, type GoogleProvider } from './auth/google.js';
 import { TokenService } from './auth/tokens.js';
+import { ChallengeService } from './challenges.js';
 import { ChessComClient } from './chesscom.js';
 import type { Config } from './config.js';
 import { createDb } from './db/index.js';
@@ -37,14 +38,22 @@ export async function buildServer(config: Config, log: Logger, overrides: { goog
   const io = createIo(httpServer, config, redis);
   const games = new GameService(new GameStore(redis), new GameArchive(db, config.APP_ORIGIN), socketEvents(io), log);
   const matchmaker = new Matchmaker(redis, games, log);
+  const challenges = new ChallengeService(
+    redis,
+    games,
+    users,
+    matchmaker,
+    { queueLeft: (userId, timeControl) => io.to(`user:${userId}`).emit('queue:left', { timeControl }) },
+    log,
+  );
   const google =
     overrides.google ??
     (config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET
       ? new GoogleOAuth(config.GOOGLE_CLIENT_ID, config.GOOGLE_CLIENT_SECRET)
       : undefined);
-  const app = createApp({ config, log, redis, pool, users, tokens, games, chessCom, limiter, google });
+  const app = createApp({ config, log, redis, pool, users, tokens, games, challenges, chessCom, limiter, google });
   httpServer.on('request', app);
-  const { sweepPresence } = registerSocketHandlers(io, { config, tokens, users, games, matchmaker, log });
+  const { sweepPresence } = registerSocketHandlers(io, { config, tokens, users, games, matchmaker, challenges, log });
 
   let presenceTimer: NodeJS.Timeout | null = null;
 
@@ -77,5 +86,5 @@ export async function buildServer(config: Config, log: Logger, overrides: { goog
     await pool.end().catch(() => {});
   }
 
-  return { start, stop, httpServer, io, games, matchmaker, redis, pool, db };
+  return { start, stop, httpServer, io, games, matchmaker, challenges, redis, pool, db };
 }

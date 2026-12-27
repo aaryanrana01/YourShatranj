@@ -1,5 +1,6 @@
 import { Router } from 'express';
-import { archiveMonthSchema, chessComUsernameSchema, gameIdSchema, usernameSchema } from '@chess/shared';
+import { archiveMonthSchema, challengeIdSchema, chessComUsernameSchema, gameIdSchema, usernameSchema } from '@chess/shared';
+import type { ChallengeService } from '../challenges.js';
 import type { TokenService } from '../auth/tokens.js';
 import type { ChessComClient } from '../chesscom.js';
 import type { GameService } from '../game/service.js';
@@ -12,10 +13,11 @@ export function apiRouter(deps: {
   users: UserRepo;
   tokens: TokenService;
   games: GameService;
+  challenges: ChallengeService;
   chessCom: ChessComClient;
   limiter: RateLimiter;
 }) {
-  const { users, tokens, games, chessCom, limiter } = deps;
+  const { users, tokens, games, challenges, chessCom, limiter } = deps;
   const router = Router();
   const auth = requireAuth(tokens);
 
@@ -59,6 +61,14 @@ export function apiRouter(deps: {
       throw new HttpError(409, 'GAME_IN_PROGRESS', 'Analysis opens when the game is over');
     }
     res.json({ id: row.id, pgn: row.pgn });
+  });
+
+  /** A "play a friend" link: anyone with it may see who invited them and with which settings. */
+  router.get('/challenges/:id', async (req, res) => {
+    const id = parse(challengeIdSchema, req.params.id);
+    const info = await challenges.get(id);
+    if (!info) throw new HttpError(404, 'NOT_FOUND', 'This link has expired or was already used');
+    res.json(info);
   });
 
   // chess.com import: rate-limited per IP because each call may hit chess.com.

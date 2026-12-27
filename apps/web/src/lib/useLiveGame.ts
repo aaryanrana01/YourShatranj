@@ -3,6 +3,15 @@ import { Chess } from 'chess.js';
 import type { Ack, ErrorCode, PublicGameState } from '@chess/shared';
 import { getSocket } from './socket';
 
+/** Game actions that only need the game id. */
+export type GameAction =
+  | 'game:resign'
+  | 'game:abort'
+  | 'game:draw:offer'
+  | 'game:claim-win'
+  | 'game:rematch:offer'
+  | 'game:rematch:decline';
+
 export interface LiveGame {
   state: PublicGameState | null;
   /** performance.now() when `state.clocks` was received; the clock display counts down from there. */
@@ -10,7 +19,7 @@ export interface LiveGame {
   error: string | null;
   connected: boolean;
   move: (uci: string) => boolean;
-  act: (event: 'game:resign' | 'game:abort' | 'game:draw:offer' | 'game:claim-win') => Promise<void>;
+  act: (event: GameAction) => Promise<void>;
   respondDraw: (accept: boolean) => Promise<void>;
 }
 
@@ -141,7 +150,9 @@ export function useLiveGame(gameId: string): LiveGame {
   );
 
   const act = useCallback(
-    async (event: 'game:resign' | 'game:abort' | 'game:draw:offer' | 'game:claim-win') => {
+    async (
+      event: GameAction,
+    ) => {
       handleAck(await socket.emitWithAck(event, { gameId }));
     },
     [socket, gameId, handleAck],

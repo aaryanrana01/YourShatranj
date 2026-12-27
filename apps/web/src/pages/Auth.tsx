@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { GoogleButton, useGoogleEnabled } from '../components/GoogleButton';
 import { ApiError } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { takeReturnTo } from '../lib/returnTo';
 
 /** Messages for the server's redirects back from Google (/login?error=…). */
 const GOOGLE_ERRORS: Record<string, string> = {
@@ -28,7 +29,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     try {
       if (isLogin) await login(username, password);
       else await register(username, password);
-      navigate('/');
+      navigate(takeReturnTo() ?? '/');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Something went wrong');
     } finally {

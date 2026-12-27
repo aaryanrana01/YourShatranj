@@ -38,6 +38,10 @@ export interface StoredGame {
   ratingChanges: { w: number; b: number } | null;
   /** True once the finished game has been written to Postgres. */
   persisted: boolean;
+  /** After the game: who has offered a rematch (missing on games stored before rematches existed). */
+  rematchOffer?: Color | null;
+  /** The rematch's game id, once both players agreed. */
+  rematchGameId?: string | null;
 }
 
 export const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';

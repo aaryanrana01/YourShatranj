@@ -39,6 +39,18 @@ export const moveSchema = z
   .strict();
 export const drawRespondSchema = z.object({ gameId: gameIdSchema, accept: z.boolean() }).strict();
 
+/** Challenge links carry 10 URL-safe random characters. */
+export const challengeIdSchema = z.string().regex(/^[A-Za-z0-9_-]{10}$/, 'Invalid challenge id');
+export const challengeCreateSchema = z
+  .object({
+    timeControl: z.enum(TIME_CONTROLS),
+    /** The colour the creator plays; 'random' decides when the friend accepts. */
+    color: z.enum(['w', 'b', 'random']),
+    rated: z.boolean(),
+  })
+  .strict();
+export const challengeRefSchema = z.object({ challengeId: challengeIdSchema }).strict();
+
 /** chess.com usernames: letters, digits, _ and -, up to 25 characters. */
 export const chessComUsernameSchema = z.string().regex(/^[A-Za-z0-9_-]{2,25}$/, 'Invalid chess.com username');
 export const archiveMonthSchema = z.object({
@@ -52,3 +64,5 @@ export type QueueJoinInput = z.infer<typeof queueJoinSchema>;
 export type MoveInput = z.infer<typeof moveSchema>;
 export type GameRefInput = z.infer<typeof gameRefSchema>;
 export type DrawRespondInput = z.infer<typeof drawRespondSchema>;
+export type ChallengeCreateInput = z.infer<typeof challengeCreateSchema>;
+export type ChallengeRefInput = z.infer<typeof challengeRefSchema>;

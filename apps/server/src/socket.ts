@@ -7,6 +7,8 @@ import {
   type Ack,
   type ClientToServerEvents,
   type ServerToClientEvents,
+  challengeCreateSchema,
+  challengeRefSchema,
   drawRespondSchema,
   gameRefSchema,
   moveSchema,
@@ -14,6 +16,7 @@ import {
   queueJoinSchema,
 } from '@chess/shared';
 import type { TokenService } from './auth/tokens.js';
+import type { ChallengeService } from './challenges.js';
 import type { Config } from './config.js';
 import { GameError } from './game/errors.js';
 import type { GameEvents, GameService } from './game/service.js';
@@ -74,9 +77,17 @@ function clientIp(socket: ChessSocket, trustProxy: number): string {
 
 export function registerSocketHandlers(
   io: ChessServer,
-  deps: { config: Config; tokens: TokenService; users: UserRepo; games: GameService; matchmaker: Matchmaker; log: Logger },
+  deps: {
+    config: Config;
+    tokens: TokenService;
+    users: UserRepo;
+    games: GameService;
+    matchmaker: Matchmaker;
+    challenges: ChallengeService;
+    log: Logger;
+  },
 ): { sweepPresence: (gameIds: string[]) => Promise<void> } {
-  const { config, tokens, users, games, matchmaker, log } = deps;
+  const { config, tokens, users, games, matchmaker, challenges, log } = deps;
   const connectionsPerIp = new Map<string, number>();
   const rtt = new Map<string, number>();
   const gamesBySocket = new Map<string, Set<string>>();
@@ -182,6 +193,20 @@ export function registerSocketHandlers(
       games.respondDraw(gameId, user.id, accept),
     );
     handle('game:claim-win', gameRefSchema, actionBucket, ({ gameId }) => games.claimWin(gameId, user.id));
+    handle('game:rematch:offer', gameRefSchema, actionBucket, ({ gameId }) => challenges.rematch(gameId, user.id));
+    handle('game:rematch:decline', gameRefSchema, actionBucket, ({ gameId }) => games.declineRematch(gameId, user.id));
+
+    // ---- play a friend by link
+    handle('challenge:create', challengeCreateSchema, actionBucket, async (input) => {
+      const { info, replaced } = await challenges.create(user, input);
+      if (replaced) io.to(`user:${user.id}`).emit('challenge:closed', { challengeId: replaced });
+      return info;
+    });
+    handle('challenge:cancel', challengeRefSchema, actionBucket, async ({ challengeId }) => {
+      await challenges.cancel(user.id, challengeId);
+      io.to(`user:${user.id}`).emit('challenge:closed', { challengeId });
+    });
+    handle('challenge:accept', challengeRefSchema, actionBucket, ({ challengeId }) => challenges.accept(user, challengeId));
 
     // ---- round-trip time, for fair lag compensation on the clock
     const pinger = setInterval(() => {

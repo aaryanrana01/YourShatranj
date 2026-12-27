@@ -9,6 +9,8 @@ server nothing.
 
 - Accounts, ratings per time class (bullet / blitz / rapid) using Glicko-2
 - Matchmaking by rating, with the rating window widening the longer you wait
+- Play a friend: a one-time link (15 minutes) with your choice of time, colour
+  and rated or casual; rematch after any game with colours swapped
 - Live games over WebSockets: clocks with increment, lag compensation,
   premoves, click-to-move or drag, draw offers, resign, abort, claim win when
   the opponent disconnects, spectators
@@ -216,7 +218,7 @@ TEST_REDIS_URL=redis://localhost:6379/1 \
 pnpm test
 ```
 
-87 tests (49 server, 38 web). Highlights:
+97 tests (57 server, 40 web). Highlights:
 
 - **Glicko-2** reproduces the worked example from Glickman's paper.
 - **Full game:** two socket clients get matched, play to checkmate, ratings update, the PGN is reviewable.
@@ -224,6 +226,7 @@ pnpm test
 - **Clocks** (with a fake clock): flag fall on a late move, timer-driven timeout, first-move abort.
 - **Restart:** server stopped mid-game, a new one starts, players reconnect and keep playing.
 - **Security:** refresh-token replay kills the session, cross-site requests rejected, login rate limit, sockets without a token refused, extra payload fields rejected.
+- **Friends and rematches:** a link works exactly once even when two people open it at the same moment; both players pressing Rematch together start exactly one game; accepting takes you out of the queue.
 - **Google sign-in:** state-cookie (login CSRF) checks, Cancel and error handling, picking a username for a new Google user.
 - **Game review:** move classification, the accuracy formula and the calibration fit (leave-one-player-out cross-validation).
 
@@ -344,7 +347,7 @@ No site is unhackable. These layers mean one mistake doesn't expose everything.
 - **Accuracy and move labels** use the published Lichess formulas;
   chess.com's own formulas (and its "Brilliant" label) aren't public.
 - **Bot games** are local and unrated by design.
-- Ideas: rematch button, a live-games list for spectators, puzzles,
+- Ideas: a live-games list for spectators, puzzles,
   opening names, game chat (with moderation), Sentry error tracking.
 
 ## Licences

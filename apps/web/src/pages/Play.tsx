@@ -9,10 +9,11 @@ import {
   type UserPublic,
   parseTimeControl,
 } from '@chess/shared';
-import { AnalysisIcon, BotIcon, ImportIcon } from '../components/Icons';
+import { AnalysisIcon, BotIcon, FriendIcon, ImportIcon } from '../components/Icons';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { describeResult, signed } from '../lib/format';
+import { TIME_GROUPS as GROUPS, describeResult, signed, tcName } from '../lib/format';
+import { takeReturnTo } from '../lib/returnTo';
 import { useBoardTheme } from '../lib/settings';
 import { getSocket } from '../lib/socket';
 
@@ -53,18 +54,7 @@ function Tile({ fen, id, title, note, action }: { fen: string; id: string; title
   );
 }
 
-const GROUPS: { label: string; keys: TimeControlKey[] }[] = [
-  { label: 'Bullet', keys: TIME_CONTROLS.filter((k) => parseTimeControl(k).timeClass === 'bullet') },
-  { label: 'Blitz', keys: TIME_CONTROLS.filter((k) => parseTimeControl(k).timeClass === 'blitz') },
-  { label: 'Rapid', keys: TIME_CONTROLS.filter((k) => parseTimeControl(k).timeClass === 'rapid') },
-];
 
-/** "10 min", "3 | 2", "15 | 10" */
-function tcName(key: TimeControlKey): string {
-  const tc = parseTimeControl(key);
-  const min = tc.initialMs / 60_000;
-  return tc.incrementMs === 0 ? `${min} min` : `${min} | ${tc.incrementMs / 1000}`;
-}
 
 function PlayCard({ activeGame }: { activeGame: string | null }) {
   const navigate = useNavigate();
@@ -199,6 +189,12 @@ function PlayCard({ activeGame }: { activeGame: string | null }) {
         </>
       )}
 
+      {!activeGame ? (
+        <Link to="/friend" className="btn-quiet py-3">
+          <FriendIcon className="h-5 w-5 text-muted" /> Play a friend
+        </Link>
+      ) : null}
+
       <div className="mt-1 flex flex-col gap-2 border-t border-line pt-3">
         <Link to="/bot" className="btn-quiet justify-start">
           <BotIcon className="h-5 w-5 text-muted" /> Play the bot
@@ -283,7 +279,14 @@ function RecentGames({ username, games }: { username: string; games: GameSummary
 }
 
 function Dashboard({ username }: { username: string }) {
+  const navigate = useNavigate();
   const [profile, setProfile] = useState<UserPublic | null>(null);
+
+  // Came here after logging in from a friend's link: go back to it.
+  useEffect(() => {
+    const next = takeReturnTo();
+    if (next) navigate(next, { replace: true });
+  }, [navigate]);
   const [games, setGames] = useState<GameSummary[]>([]);
   const [lastFen, setLastFen] = useState<string | null>(null);
   const [activeGame, setActiveGame] = useState<string | null>(null);

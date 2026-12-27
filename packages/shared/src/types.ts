@@ -61,6 +61,21 @@ export interface PublicGameState {
   result: GameResult;
   endReason: EndReason | null;
   ratingChanges: { w: number; b: number } | null;
+  /** After the game: the colour that offered a rematch, if one is pending. */
+  rematchOffer: Color | null;
+  /** Set once both players agreed to a rematch: the new game's id. */
+  rematchGameId: string | null;
+}
+
+/** An open "play a friend" invitation, as anyone with the link sees it. */
+export interface ChallengeInfo {
+  id: string;
+  creator: { id: string; username: string; rating: number };
+  timeControl: TimeControlKey;
+  color: 'w' | 'b' | 'random';
+  rated: boolean;
+  /** Epoch ms after which the link stops working. */
+  expiresAt: number;
 }
 
 export interface GameMovedEvent {

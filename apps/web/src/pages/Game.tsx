@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { Color } from '@chess/shared';
 import { Board } from '../components/Board';
 import { Clock } from '../components/Clock';
@@ -9,6 +9,7 @@ import { useAuth } from '../lib/auth';
 import { describeResult, signed } from '../lib/format';
 import { useSettings } from '../lib/settings';
 import { playSound } from '../lib/sound';
+import { getSocket } from '../lib/socket';
 import { useLiveGame } from '../lib/useLiveGame';
 
 function useNow(active: boolean) {
@@ -27,6 +28,19 @@ export function Game() {
   const { state, syncedAt, error, connected, move, act, respondDraw } = useLiveGame(id);
   const now = useNow(state?.status === 'active');
   const lowTimeWarning = useSettings((st) => st.lowTimeWarning);
+  const navigate = useNavigate();
+
+  // A rematch (or any new game for this player) starts: go straight to it.
+  useEffect(() => {
+    const socket = getSocket();
+    const onMatch = ({ gameId }: { gameId: string }) => {
+      if (gameId !== id) navigate(`/game/${gameId}`);
+    };
+    socket.on('match:found', onMatch);
+    return () => {
+      socket.off('match:found', onMatch);
+    };
+  }, [id, navigate]);
   const [confirmResign, setConfirmResign] = useState(false);
 
   // Sounds for the start and end of the game, and a one-time warning when your clock runs low.
@@ -57,7 +71,8 @@ export function Game() {
     }
   }, [now, state, myColorEarly, lowTimeWarning, syncedAt]);
 
-  if (!state) {
+  // After a rematch the page switches games: show loading until the new game's state arrives.
+  if (!state || state.id !== id) {
     return <p className="text-muted">{error ?? 'Loading game…'}</p>;
   }
 
@@ -155,6 +170,45 @@ export function Game() {
                 <Link to={`/analysis?game=${state.id}`} className="btn-go py-3 text-lg">
                   Game review
                 </Link>
+              ) : null}
+              {myColor ? (
+                state.rematchGameId ? (
+                  <Link to={`/game/${state.rematchGameId}`} className="btn-quiet">
+                    Go to the rematch
+                  </Link>
+                ) : state.rematchOffer === opponent ? (
+                  <div className="pop-in rounded-lg bg-go/15 p-2.5 ring-1 ring-go/50">
+                    <p className="mb-2 text-sm font-bold">
+                      {(opponent === 'w' ? state.white : state.black).username} wants a rematch
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button type="button" className="btn-go" onClick={() => act('game:rematch:offer')}>
+                        Accept
+                      </button>
+                      <button type="button" className="btn-quiet" onClick={() => act('game:rematch:decline')}>
+                        Decline
+                      </button>
+                    </div>
+                  </div>
+                ) : state.rematchOffer === myColor ? (
+                  <div className="flex items-center gap-2">
+                    <span className="btn-quiet flex-1 cursor-default opacity-80">
+                      Rematch offered
+                      <span className="searching-dots" aria-hidden>
+                        <span>.</span>
+                        <span>.</span>
+                        <span>.</span>
+                      </span>
+                    </span>
+                    <button type="button" className="btn-quiet px-3" onClick={() => act('game:rematch:decline')}>
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button type="button" className="btn-quiet" onClick={() => act('game:rematch:offer')}>
+                    Rematch
+                  </button>
+                )
               ) : null}
               <Link to="/" className="btn-quiet">
                 New game

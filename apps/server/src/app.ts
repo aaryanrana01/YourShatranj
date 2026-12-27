@@ -16,6 +16,7 @@ import { googleRouter } from './http/google.js';
 import type { Logger } from './logger.js';
 import type { RateLimiter } from './security/rateLimit.js';
 import type { UserRepo } from './users.js';
+import type { ChallengeService } from './challenges.js';
 
 export function createApp(deps: {
   config: Config;
@@ -25,6 +26,7 @@ export function createApp(deps: {
   users: UserRepo;
   tokens: TokenService;
   games: GameService;
+  challenges: ChallengeService;
   chessCom: ChessComClient;
   limiter: RateLimiter;
   /** Present only when GOOGLE_CLIENT_ID/SECRET are set (or a test passes a fake). */

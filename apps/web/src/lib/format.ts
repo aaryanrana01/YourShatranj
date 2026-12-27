@@ -1,4 +1,18 @@
-import type { EndReason, GameResult } from '@chess/shared';
+import { type EndReason, type GameResult, TIME_CONTROLS, type TimeControlKey, parseTimeControl } from '@chess/shared';
+
+/** Time controls grouped the way the pickers show them. */
+export const TIME_GROUPS: { label: string; keys: TimeControlKey[] }[] = [
+  { label: 'Bullet', keys: TIME_CONTROLS.filter((k) => parseTimeControl(k).timeClass === 'bullet') },
+  { label: 'Blitz', keys: TIME_CONTROLS.filter((k) => parseTimeControl(k).timeClass === 'blitz') },
+  { label: 'Rapid', keys: TIME_CONTROLS.filter((k) => parseTimeControl(k).timeClass === 'rapid') },
+];
+
+/** "10 min", "3 | 2", "15 | 10" */
+export function tcName(key: TimeControlKey): string {
+  const tc = parseTimeControl(key);
+  const min = tc.initialMs / 60_000;
+  return tc.incrementMs === 0 ? `${min} min` : `${min} | ${tc.incrementMs / 1000}`;
+}
 
 /** 3:05 above 20 s, 9.4 with tenths in the last 20 seconds (like most chess sites). */
 export function formatClock(ms: number): string {

@@ -28,6 +28,8 @@ export function toPublic(game: StoredGame, now: number): PublicGameState {
     result: game.result,
     endReason: game.endReason,
     ratingChanges: game.ratingChanges,
+    rematchOffer: game.rematchOffer ?? null,
+    rematchGameId: game.rematchGameId ?? null,
   };
 }
 

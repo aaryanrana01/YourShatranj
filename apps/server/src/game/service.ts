@@ -21,7 +21,16 @@ import { START_FEN, type StoredGame, colorOf, opposite, turnAt } from './types.j
 import { toMovedEvent, toPublic } from './view.js';
 
 /** 12 URL-safe characters: ~71 bits of randomness, so game ids can't be guessed. */
-const newGameId = customAlphabet('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_-', 12);
+export const newGameId = customAlphabet('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_-', 12);
+
+export interface CreateGameOptions {
+  /** Default true. Friend games can be casual. */
+  rated?: boolean;
+  /** Use `a` as White and `b` as Black instead of picking colours at random. */
+  keepColors?: boolean;
+  /** Use this id (a rematch reserves its id before the game exists). */
+  id?: string;
+}
 
 /** How the service talks to connected clients; the socket layer implements it. */
 export interface GameEvents {
@@ -145,10 +154,15 @@ export class GameService {
 
   // ------------------------------------------------------------ creation
 
-  async createGame(a: PlayerInfo, b: PlayerInfo, timeControl: TimeControlKey): Promise<StoredGame | null> {
-    const [white, black] = Math.random() < 0.5 ? [a, b] : [b, a];
+  async createGame(
+    a: PlayerInfo,
+    b: PlayerInfo,
+    timeControl: TimeControlKey,
+    options: CreateGameOptions = {},
+  ): Promise<StoredGame | null> {
+    const [white, black] = options.keepColors || Math.random() < 0.5 ? [a, b] : [b, a];
     const tc = parseTimeControl(timeControl);
-    const id = newGameId();
+    const id = options.id ?? newGameId();
     if (!(await this.store.claimPlayers(id, white.id, black.id))) return null;
 
     const now = this.now();
@@ -160,7 +174,7 @@ export class GameService {
       timeClass: tc.timeClass,
       initialMs: tc.initialMs,
       incrementMs: tc.incrementMs,
-      rated: true,
+      rated: options.rated ?? true,
       status: 'active',
       fen: START_FEN,
       moves: [],
@@ -176,6 +190,8 @@ export class GameService {
       endedAt: null,
       ratingChanges: null,
       persisted: false,
+      rematchOffer: null,
+      rematchGameId: null,
     };
 
     try {
@@ -336,6 +352,54 @@ export class GameService {
       return changed(undefined);
     });
     if (res.changed) this.afterChange(res.game);
+  }
+
+  // ------------------------------------------------------------ rematch
+
+  /**
+   * Offers a rematch after the game, or accepts it if the opponent already
+   * offered. Accepting reserves the new game's id inside the same
+   * compare-and-set, so if both players press "Rematch" at the same moment
+   * exactly one rematch is created. The caller then creates that game.
+   */
+  async offerRematch(gameId: string, userId: string): Promise<{ accepted: false } | { accepted: true; game: StoredGame; newGameId: string }> {
+    const reserved = newGameId();
+    const res = await this.mutate(gameId, (game) => {
+      const color = requirePlayer(game, userId);
+      if (game.status === 'active') throw new GameError('NOT_ALLOWED', 'The game is still being played');
+      if (game.rematchGameId) throw new GameError('NOT_ALLOWED', 'The rematch has already started');
+      if (game.rematchOffer === color) throw new GameError('NOT_ALLOWED', 'Your rematch offer is already pending');
+      if (game.rematchOffer === opposite(color)) {
+        game.rematchOffer = null;
+        game.rematchGameId = reserved;
+        return changed(true);
+      }
+      game.rematchOffer = color;
+      return changed(false);
+    });
+    this.events.state(toPublic(res.game, this.now()));
+    return res.value ? { accepted: true, game: res.game, newGameId: reserved } : { accepted: false };
+  }
+
+  /** Withdraws your own rematch offer or turns down the opponent's. */
+  async declineRematch(gameId: string, userId: string): Promise<void> {
+    const res = await this.mutate(gameId, (game) => {
+      requirePlayer(game, userId);
+      if (!game.rematchOffer) return unchanged(undefined);
+      game.rematchOffer = null;
+      return changed(undefined);
+    });
+    if (res.changed) this.events.state(toPublic(res.game, this.now()));
+  }
+
+  /** The rematch couldn't start (someone is already in another game): open the buttons again. */
+  async cancelRematch(gameId: string, reservedId: string): Promise<void> {
+    const res = await this.mutate(gameId, (game) => {
+      if (game.rematchGameId !== reservedId) return unchanged(undefined);
+      game.rematchGameId = null;
+      return changed(undefined);
+    });
+    if (res.changed) this.events.state(toPublic(res.game, this.now()));
   }
 
   // -------------------------------------------------- timers and recovery
